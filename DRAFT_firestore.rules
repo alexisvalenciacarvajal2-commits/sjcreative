@@ -1,0 +1,338 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'sjcreativev@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function hasWorkspaceAccess(data) {
+      return isSignedIn() && (
+        request.auth.token.email == 'sjcreativev@gmail.com' ||
+        data.ownerUid == request.auth.uid ||
+        (data.memberUids is list && data.memberUids.size() <= 10 && request.auth.uid in data.memberUids)
+      );
+    }
+
+    function hasValidOwnershipFields(data) {
+      return data.ownerUid is string &&
+             data.ownerUid.size() >= 1 &&
+             data.ownerUid.size() <= 128 &&
+             data.memberUids is list &&
+             data.memberUids.size() >= 1 &&
+             data.memberUids.size() <= 10 &&
+             data.memberUids[0] is string;
+    }
+
+    // Connection test document (read-only get for verified users)
+    match /test/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list, write: if false;
+    }
+
+    // Admins registry (read own doc or master admin)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isBootstrappedAdmin());
+      allow list, create, update, delete: if isBootstrappedAdmin() && isValidId(uid);
+    }
+
+    // 1. Dynamic Roles
+    function isValidRole(data) {
+      return data.keys().hasAll(['id', 'name', 'isMaster', 'allowedBusinesses', 'permissions', 'ownerUid', 'memberUids']) &&
+             data.keys().hasOnly(['id', 'name', 'isMaster', 'allowedBusinesses', 'permissions', 'ownerUid', 'memberUids', 'updatedAt']) &&
+             isValidId(data.id) &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.isMaster is bool &&
+             data.allowedBusinesses is list && data.allowedBusinesses.size() >= 1 && data.allowedBusinesses.size() <= 2 &&
+             data.allowedBusinesses[0] is string &&
+             data.permissions is list && data.permissions.size() <= 20 &&
+             hasValidOwnershipFields(data);
+    }
+
+    match /roles/{roleId} {
+      allow get: if hasWorkspaceAccess(existing()) && isValidId(roleId);
+      allow list: if hasWorkspaceAccess(resource.data);
+      allow create: if isAdmin() && isValidId(roleId) && isValidRole(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if isAdmin() && isValidId(roleId) && isValidRole(incoming()) && incoming().ownerUid == existing().ownerUid;
+      allow delete: if isAdmin() && isValidId(roleId);
+    }
+
+    // 2. Staff Operational Profiles
+    function isValidStaff(data) {
+      return data.keys().hasAll(['id', 'name', 'roleId', 'roleTitle', 'location', 'businessScope', 'active', 'ownerUid', 'memberUids']) &&
+             data.keys().hasOnly(['id', 'name', 'roleId', 'roleTitle', 'location', 'businessScope', 'specialty', 'active', 'pinCode', 'hourlyRate', 'salaryBase', 'phone', 'email', 'hoursWorkedMonth', 'completedOrdersCount', 'performanceScore', 'status', 'ownerUid', 'memberUids', 'updatedAt']) &&
+             isValidId(data.id) &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+             data.roleId is string && data.roleId.size() <= 64 &&
+             data.roleTitle is string && data.roleTitle.size() <= 120 &&
+             data.location is string && data.location.size() <= 120 &&
+             data.businessScope in ['sj_creative', 'el_artesano', 'ambos'] &&
+             data.active is bool &&
+             (!('pinCode' in data) || (data.pinCode is string && data.pinCode.size() <= 16)) &&
+             (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 400)) &&
+             (!('hourlyRate' in data) || data.hourlyRate is number) &&
+             (!('salaryBase' in data) || data.salaryBase is number) &&
+             hasValidOwnershipFields(data);
+    }
+
+    match /staff/{staffId} {
+      allow get: if hasWorkspaceAccess(existing()) && isValidId(staffId);
+      allow list: if hasWorkspaceAccess(resource.data);
+      allow create: if isAdmin() && isValidId(staffId) && isValidStaff(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if isAdmin() && isValidId(staffId) && isValidStaff(incoming()) && incoming().ownerUid == existing().ownerUid;
+      allow delete: if isAdmin() && isValidId(staffId);
+    }
+
+    // 3. Attendance ("Marcar Tarjeta")
+    function isValidAttendance(data) {
+      return data.keys().hasAll(['id', 'staffId', 'staffName', 'date', 'clockInIso', 'netHours', 'sede', 'ownerUid', 'memberUids']) &&
+             data.keys().hasOnly(['id', 'staffId', 'staffName', 'date', 'clockInIso', 'clockOutIso', 'netHours', 'sede', 'note', 'ownerUid', 'memberUids']) &&
+             isValidId(data.id) &&
+             data.staffId is string && data.staffId.size() <= 64 &&
+             data.staffName is string && data.staffName.size() <= 120 &&
+             data.date is string && data.date.size() <= 20 &&
+             data.clockInIso is string && data.clockInIso.size() <= 40 &&
+             (!('clockOutIso' in data) || (data.clockOutIso is string && data.clockOutIso.size() <= 40)) &&
+             data.netHours is number && data.netHours >= 0 && data.netHours <= 24 &&
+             data.sede in ['almacen_sj', 'taller_artesano'] &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+             hasValidOwnershipFields(data);
+    }
+
+    match /attendance/{recordId} {
+      allow get: if hasWorkspaceAccess(existing()) && isValidId(recordId);
+      allow list: if hasWorkspaceAccess(resource.data);
+      allow create: if isSignedIn() && isValidId(recordId) && isValidAttendance(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if (isAdmin() || hasWorkspaceAccess(existing())) && isValidId(recordId) && isValidAttendance(incoming()) && incoming().ownerUid == existing().ownerUid &&
+                    (isAdmin() || incoming().diff(existing()).affectedKeys().hasOnly(['clockOutIso', 'netHours', 'note']));
+      allow delete: if isAdmin() && isValidId(recordId);
+    }
+
+    // 4. CRM Clients
+    function isValidClient(data) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'ordersCount', 'totalSpent', 'ownerUid', 'memberUids']) &&
+             data.keys().hasOnly(['id', 'name', 'company', 'phone', 'email', 'taxId', 'notes', 'ordersCount', 'totalSpent', 'createdAt', 'nextFollowUpDate', 'followUpStatus', 'ownerUid', 'memberUids']) &&
+             isValidId(data.id) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+             data.phone is string && data.phone.size() <= 50 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 150)) &&
+             (!('company' in data) || (data.company is string && data.company.size() <= 150)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.ordersCount is number && data.totalSpent is number &&
+             hasValidOwnershipFields(data);
+    }
+
+    match /clients/{clientId} {
+      allow get: if hasWorkspaceAccess(existing()) && isValidId(clientId);
+      allow list: if hasWorkspaceAccess(resource.data);
+      allow create: if isSignedIn() && isValidId(clientId) && isValidClient(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if hasWorkspaceAccess(existing()) && isValidId(clientId) && isValidClient(incoming()) && incoming().ownerUid == existing().ownerUid;
+      allow delete: if isAdmin() && isValidId(clientId);
+    }
+
+    // 5. Materials & Offcuts
+    function isValidMaterial(data) {
+      return data.keys().hasAll(['id', 'name', 'category', 'negocioId', 'unitCost', 'stockQty', 'minStockAlert', 'ownerUid', 'memberUids']) &&
+             data.keys().hasOnly(['id', 'name', 'category', 'negocioId', 'thicknessMm', 'sheetWidthMm', 'sheetHeightMm', 'unitCost', 'stockQty', 'minStockAlert', 'supplier', 'color', 'notes', 'unitLabel', 'monthlyConsumptionM2', 'ownerUid', 'memberUids']) &&
+             isValidId(data.id) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+             data.category is string && data.category.size() <= 60 &&
+             data.negocioId in ['sj_creative', 'el_artesano'] &&
+             data.unitCost is number && data.stockQty is number && data.minStockAlert is number &&
+             hasValidOwnershipFields(data);
+    }
+
+    match /materials/{materialId} {
+      allow get: if hasWorkspaceAccess(existing()) && isValidId(materialId);
+      allow list: if hasWorkspaceAccess(resource.data);
+      allow create: if isSignedIn() && isValidId(materialId) && isValidMaterial(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if hasWorkspaceAccess(existing()) && isValidId(materialId) && isValidMaterial(incoming()) && incoming().ownerUid == existing().ownerUid;
+      allow delete: if isAdmin() && isValidId(materialId);
+    }
+
+    function isValidOffcut(data) {
+      return data.keys().hasAll(['id', 'materialId', 'materialName', 'category', 'negocioId', 'widthMm', 'heightMm', 'thicknessMm', 'locationShelf', 'status', 'ownerUid', 'memberUids']) &&
+             data.keys().hasOnly(['id', 'materialId', 'materialName', 'category', 'negocioId', 'widthMm', 'heightMm', 'thicknessMm', 'locationShelf', 'status', 'dateAdded', 'notes', 'ownerUid', 'memberUids']) &&
+             isValidId(data.id) &&
+             data.negocioId in ['sj_creative', 'el_artesano'] &&
+             data.materialName is string && data.materialName.size() <= 150 &&
+             data.locationShelf is string && data.locationShelf.size() <= 100 &&
+             data.status in ['disponible', 'usado', 'reservado'] &&
+             hasValidOwnershipFields(data);
+    }
+
+    match /offcuts/{offcutId} {
+      allow get: if hasWorkspaceAccess(existing()) && isValidId(offcutId);
+      allow list: if hasWorkspaceAccess(resource.data);
+      allow create: if isSignedIn() && isValidId(offcutId) && isValidOffcut(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if hasWorkspaceAccess(existing()) && isValidId(offcutId) && isValidOffcut(incoming()) && incoming().ownerUid == existing().ownerUid;
+      allow delete: if isAdmin() && isValidId(offcutId);
+    }
+
+    // 6. Ruijie 1390 Laser Parameters (LightBurn)
+    function isValidLaserParam(data) {
+      return data.keys().hasAll(['id', 'machineId', 'materialName', 'thicknessMm', 'operation', 'powerPercent', 'speedMmS', 'passes', 'ownerUid', 'memberUids']) &&
+             data.keys().hasOnly(['id', 'machineId', 'materialId', 'materialName', 'thicknessMm', 'operation', 'powerPercent', 'speedMmS', 'passes', 'airAssist', 'notes', 'ownerUid', 'memberUids']) &&
+             isValidId(data.id) &&
+             data.machineId is string && data.machineId.size() <= 64 &&
+             data.materialName is string && data.materialName.size() <= 150 &&
+             data.operation in ['corte', 'grabado_linea', 'grabado_relleno'] &&
+             data.powerPercent is number && data.speedMmS is number && data.passes is number &&
+             hasValidOwnershipFields(data);
+    }
+
+    match /laserParams/{paramId} {
+      allow get: if hasWorkspaceAccess(existing()) && isValidId(paramId);
+      allow list: if hasWorkspaceAccess(resource.data);
+      allow create: if isSignedIn() && isValidId(paramId) && isValidLaserParam(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if hasWorkspaceAccess(existing()) && isValidId(paramId) && isValidLaserParam(incoming()) && incoming().ownerUid == existing().ownerUid;
+      allow delete: if isAdmin() && isValidId(paramId);
+    }
+
+    // 7. Work Orders (Unified Intake + Strict Routing)
+    function isValidWorkOrder(data) {
+      return data.keys().hasAll(['id', 'orderNumber', 'folio', 'negocioResponsable', 'clientName', 'title', 'promiseDate', 'totalAmount', 'depositPaid', 'balanceDue', 'status', 'ownerUid', 'memberUids']) &&
+             data.keys().hasOnly([
+               'id', 'orderNumber', 'folio', 'quoteId', 'origen', 'negocioResponsable',
+               'clientId', 'clientName', 'clientPhone', 'clientEmail', 'title', 'detailSpecs', 'description',
+               'machineId', 'machineName', 'materialSpecs', 'quantity', 'priority', 'status', 'alertLabel',
+               'totalAmount', 'depositPaid', 'balanceDue', 'promiseDate', 'promiseTime', 'createdAt', 'completedAt',
+               'operatorNotes', 'assignedWorkerId', 'assignedWorkerName', 'delegatedBy',
+               'referencePhotos', 'laserDetails', 'carpentryDespiece', 'technicalChecklist', 'auditTrail',
+               'thumbnailType', 'thumbnailText', 'ownerUid', 'memberUids'
+             ]) &&
+             isValidId(data.id) &&
+             data.orderNumber is string && data.orderNumber.size() <= 30 &&
+             data.folio is string && data.folio.size() <= 30 &&
+             data.negocioResponsable in ['sj_creative', 'el_artesano'] &&
+             data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 150 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.promiseDate is string && data.promiseDate.size() <= 30 &&
+             data.totalAmount is number && data.depositPaid is number && data.balanceDue is number &&
+             data.status is string && data.status.size() <= 40 &&
+             (!('referencePhotos' in data) || (data.referencePhotos is list && data.referencePhotos.size() <= 3)) &&
+             (!('auditTrail' in data) || (data.auditTrail is list && data.auditTrail.size() <= 40)) &&
+             hasValidOwnershipFields(data);
+    }
+
+    match /orders/{orderId} {
+      allow get: if hasWorkspaceAccess(existing()) && isValidId(orderId);
+      allow list: if hasWorkspaceAccess(resource.data);
+      allow create: if isSignedIn() && isValidId(orderId) && isValidWorkOrder(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if hasWorkspaceAccess(existing()) && isValidId(orderId) && isValidWorkOrder(incoming()) && incoming().ownerUid == existing().ownerUid;
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // 8. Quotes (Laser & Carpentry Despiece)
+    function isValidQuote(data) {
+      return data.keys().hasAll(['id', 'folio', 'negocioResponsable', 'clientName', 'title', 'total', 'status', 'ownerUid', 'memberUids']) &&
+             data.keys().hasOnly([
+               'id', 'folio', 'orderNumber', 'origen', 'negocioResponsable',
+               'clientId', 'clientName', 'clientPhone', 'clientEmail', 'title', 'date', 'validUntil',
+               'promiseDate', 'promiseTime', 'referencePhotos', 'items', 'carpentryDespiece',
+               'setupFee', 'designFee', 'wasteMarginPercent', 'profitMarginPercent', 'discountPercent',
+               'subtotal', 'taxPercent', 'taxAmount', 'total', 'depositRequiredPercent', 'notes',
+               'status', 'estimatedDays', 'ownerUid', 'memberUids'
+             ]) &&
+             isValidId(data.id) &&
+             data.negocioResponsable in ['sj_creative', 'el_artesano'] &&
+             data.clientName is string && data.clientName.size() <= 150 &&
+             data.title is string && data.title.size() <= 200 &&
+             data.total is number &&
+             data.status in ['borrador', 'enviada', 'aprobada', 'rechazada'] &&
+             (!('referencePhotos' in data) || (data.referencePhotos is list && data.referencePhotos.size() <= 3)) &&
+             hasValidOwnershipFields(data);
+    }
+
+    match /quotes/{quoteId} {
+      allow get: if hasWorkspaceAccess(existing()) && isValidId(quoteId);
+      allow list: if hasWorkspaceAccess(resource.data);
+      allow create: if isSignedIn() && isValidId(quoteId) && isValidQuote(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if hasWorkspaceAccess(existing()) && isValidId(quoteId) && isValidQuote(incoming()) && incoming().ownerUid == existing().ownerUid;
+      allow delete: if isAdmin() && isValidId(quoteId);
+    }
+
+    // 9. Financial Transactions (Dual Books + Consolidated Payroll)
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['id', 'date', 'type', 'ledger', 'category', 'amount', 'description', 'ownerUid', 'memberUids']) &&
+             data.keys().hasOnly(['id', 'date', 'type', 'ledger', 'category', 'amount', 'paymentMethod', 'orderId', 'purchaseId', 'registeredBy', 'description', 'ownerUid', 'memberUids']) &&
+             isValidId(data.id) &&
+             data.type in ['ingreso_venta', 'gasto_operativo', 'compra_proveedor', 'pago_nomina'] &&
+             data.ledger in ['sj_creative', 'el_artesano', 'nomina_consolidada'] &&
+             data.category is string && data.category.size() <= 80 &&
+             data.amount is number && data.amount >= 0 &&
+             data.description is string && data.description.size() <= 300 &&
+             hasValidOwnershipFields(data);
+    }
+
+    match /transactions/{txId} {
+      allow get: if hasWorkspaceAccess(existing()) && isValidId(txId);
+      allow list: if hasWorkspaceAccess(resource.data);
+      allow create: if isSignedIn() && isValidId(txId) && isValidTransaction(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if isAdmin() && isValidId(txId) && isValidTransaction(incoming()) && incoming().ownerUid == existing().ownerUid;
+      allow delete: if isAdmin() && isValidId(txId);
+    }
+
+    // 10. Unified Supplier Purchases
+    function isValidPurchase(data) {
+      return data.keys().hasAll(['id', 'date', 'supplier', 'totalAmount', 'items', 'ownerUid', 'memberUids']) &&
+             data.keys().hasOnly(['id', 'date', 'supplier', 'invoiceRef', 'totalAmount', 'items', 'notes', 'registeredBy', 'ownerUid', 'memberUids']) &&
+             isValidId(data.id) &&
+             data.supplier is string && data.supplier.size() >= 1 && data.supplier.size() <= 150 &&
+             data.totalAmount is number && data.totalAmount >= 0 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 30 &&
+             hasValidOwnershipFields(data);
+    }
+
+    match /purchases/{purchaseId} {
+      allow get: if hasWorkspaceAccess(existing()) && isValidId(purchaseId);
+      allow list: if hasWorkspaceAccess(resource.data);
+      allow create: if isSignedIn() && isValidId(purchaseId) && isValidPurchase(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if isAdmin() && isValidId(purchaseId) && isValidPurchase(incoming()) && incoming().ownerUid == existing().ownerUid;
+      allow delete: if isAdmin() && isValidId(purchaseId);
+    }
+
+    // 11. Catalog & Settings
+    match /catalog/{productId} {
+      allow get: if hasWorkspaceAccess(existing()) && isValidId(productId);
+      allow list: if hasWorkspaceAccess(resource.data);
+      allow create: if isAdmin() && isValidId(productId) && hasValidOwnershipFields(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if isAdmin() && isValidId(productId) && hasValidOwnershipFields(incoming()) && incoming().ownerUid == existing().ownerUid;
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /settings/{settingId} {
+      allow get: if hasWorkspaceAccess(existing()) && isValidId(settingId);
+      allow list: if hasWorkspaceAccess(resource.data);
+      allow create: if isSignedIn() && isValidId(settingId) && hasValidOwnershipFields(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if isAdmin() && isValidId(settingId) && hasValidOwnershipFields(incoming()) && incoming().ownerUid == existing().ownerUid;
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+  }
+}

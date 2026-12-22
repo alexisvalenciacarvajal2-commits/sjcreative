@@ -1,0 +1,462 @@
+{
+  "entities": {
+    "BusinessUnit": {
+      "title": "BusinessUnit",
+      "description": "Unidad de negocio y centro de costos independiente (SJ Creative o El Taller del Artesano).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["sj_creative", "el_artesano"], "maxLength": 32 },
+        "name": { "type": "string", "maxLength": 100 },
+        "operationType": { "type": "string", "enum": ["laser_ruijie_1390", "carpinteria_despiece"], "maxLength": 40 },
+        "location": { "type": "string", "maxLength": 150 },
+        "currency": { "type": "string", "maxLength": 10 }
+      },
+      "required": ["id", "name", "operationType", "location", "currency"]
+    },
+    "DynamicRole": {
+      "title": "DynamicRole",
+      "description": "Rol dinámico configurable por el Perfil Maestro para controlar accesos por negocio y módulo.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 80 },
+        "isMaster": { "type": "boolean" },
+        "allowedBusinesses": { "type": "array", "maxLength": 2 },
+        "permissions": { "type": "array", "maxLength": 20 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "isMaster", "allowedBusinesses", "permissions", "ownerUid", "memberUids"]
+    },
+    "StaffOperationalProfile": {
+      "title": "StaffOperationalProfile",
+      "description": "Perfil operativo de colaborador entre Almacén SJ Creative y El Taller del Artesano.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 120 },
+        "documentId": { "type": "string", "maxLength": 32 },
+        "isMobileOperator": { "type": "boolean" },
+        "expectedStartTime": { "type": "string", "maxLength": 10 },
+        "role": { "type": "string", "enum": ["perfil_maestro", "gerencia", "asesor_ventas", "operador_laser", "maestro_corte", "carpintero_jefe", "auxiliar_taller"], "maxLength": 40 },
+        "roleId": { "type": "string", "maxLength": 64 },
+        "roleTitle": { "type": "string", "maxLength": 120 },
+        "location": { "type": "string", "maxLength": 120 },
+        "businessScope": { "type": "string", "enum": ["sj_creative", "el_artesano", "ambos"], "maxLength": 32 },
+        "specialty": { "type": "string", "maxLength": 400 },
+        "active": { "type": "boolean" },
+        "pinCode": { "type": "string", "maxLength": 16 },
+        "hourlyRate": { "type": "number" },
+        "salaryBase": { "type": "number" },
+        "phone": { "type": "string", "maxLength": 50 },
+        "email": { "type": "string", "maxLength": 150 },
+        "avatar": { "type": "string", "maxLength": 500 },
+        "hoursWorkedMonth": { "type": "number" },
+        "completedOrdersCount": { "type": "number" },
+        "performanceScore": { "type": "number" },
+        "status": { "type": "string", "enum": ["activo", "vacaciones", "licencia"], "maxLength": 20 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "name", "roleId", "roleTitle", "location", "businessScope", "active", "ownerUid", "memberUids"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Marcación de entrada, almuerzos y salida (marcar tarjeta) de colaboradores para control de retardos, horas netas y nómina.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "staffId": { "type": "string", "maxLength": 64 },
+        "staffName": { "type": "string", "maxLength": 120 },
+        "documentId": { "type": "string", "maxLength": 32 },
+        "date": { "type": "string", "maxLength": 20 },
+        "clockInIso": { "type": "string", "maxLength": 40 },
+        "clockOutIso": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["activo", "en_almuerzo", "cerrado"], "maxLength": 20 },
+        "breaks": { "type": "array", "maxLength": 10 },
+        "totalBreakMinutes": { "type": "number" },
+        "lateMinutes": { "type": "number" },
+        "punctuality": { "type": "string", "enum": ["a_tiempo", "retardo"], "maxLength": 20 },
+        "source": { "type": "string", "enum": ["mobile_pwa", "desktop_hr"], "maxLength": 20 },
+        "netHours": { "type": "number" },
+        "sede": { "type": "string", "enum": ["almacen_sj", "taller_artesano"], "maxLength": 32 },
+        "note": { "type": "string", "maxLength": 300 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 }
+      },
+      "required": ["id", "staffId", "staffName", "date", "clockInIso", "netHours", "sede", "ownerUid", "memberUids"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Cliente CRM compartido por Mostrador para SJ Creative y El Taller del Artesano.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 150 },
+        "company": { "type": "string", "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 50 },
+        "email": { "type": "string", "maxLength": 150 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "ordersCount": { "type": "number" },
+        "totalSpent": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "followUpStatus": { "type": "string", "maxLength": 40 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 }
+      },
+      "required": ["id", "name", "phone", "ordersCount", "totalSpent", "ownerUid", "memberUids"]
+    },
+    "Material": {
+      "title": "Material",
+      "description": "Materia prima e insumos segmentados por negocio dueño con umbral de alerta ámbar.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 150 },
+        "category": { "type": "string", "maxLength": 60 },
+        "negocioId": { "type": "string", "enum": ["sj_creative", "el_artesano"], "maxLength": 32 },
+        "thicknessMm": { "type": "number" },
+        "sheetWidthMm": { "type": "number" },
+        "sheetHeightMm": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "stockQty": { "type": "number" },
+        "minStockAlert": { "type": "number" },
+        "supplier": { "type": "string", "maxLength": 150 },
+        "unitLabel": { "type": "string", "maxLength": 40 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 }
+      },
+      "required": ["id", "name", "category", "negocioId", "unitCost", "stockQty", "minStockAlert", "ownerUid", "memberUids"]
+    },
+    "Offcut": {
+      "title": "Offcut",
+      "description": "Retazos aprovechables en estantería por negocio.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "materialId": { "type": "string", "maxLength": 64 },
+        "materialName": { "type": "string", "maxLength": 150 },
+        "category": { "type": "string", "maxLength": 60 },
+        "negocioId": { "type": "string", "enum": ["sj_creative", "el_artesano"], "maxLength": 32 },
+        "thicknessMm": { "type": "number" },
+        "widthMm": { "type": "number" },
+        "heightMm": { "type": "number" },
+        "locationShelf": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["disponible", "usado", "reservado"], "maxLength": 20 },
+        "dateAdded": { "type": "string", "maxLength": 30 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 }
+      },
+      "required": ["id", "materialId", "materialName", "category", "negocioId", "widthMm", "heightMm", "thicknessMm", "locationShelf", "status", "ownerUid", "memberUids"]
+    },
+    "LaserParameter": {
+      "title": "LaserParameter",
+      "description": "Parámetros de corte y grabado LightBurn para la máquina única Ruijie 1390.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "machineId": { "type": "string", "maxLength": 64 },
+        "materialName": { "type": "string", "maxLength": 150 },
+        "thicknessMm": { "type": "number" },
+        "operation": { "type": "string", "enum": ["corte", "grabado_linea", "grabado_relleno"], "maxLength": 40 },
+        "powerPercent": { "type": "number" },
+        "speedMmS": { "type": "number" },
+        "passes": { "type": "number" },
+        "airAssist": { "type": "string", "enum": ["alto", "suave", "apagado"], "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 }
+      },
+      "required": ["id", "machineId", "materialName", "thicknessMm", "operation", "powerPercent", "speedMmS", "passes", "ownerUid", "memberUids"]
+    },
+    "WorkOrder": {
+      "title": "WorkOrder",
+      "description": "Pedido y Orden de Trabajo unificada en Mostrador y enrutada estrictamente a SJ Creative o El Taller del Artesano.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "orderNumber": { "type": "string", "maxLength": 30 },
+        "folio": { "type": "string", "maxLength": 30 },
+        "origen": { "type": "string", "enum": ["mostrador", "portal_cliente"], "maxLength": 30 },
+        "negocioResponsable": { "type": "string", "enum": ["sj_creative", "el_artesano"], "maxLength": 32 },
+        "clientId": { "type": "string", "maxLength": 64 },
+        "clientName": { "type": "string", "maxLength": 150 },
+        "clientPhone": { "type": "string", "maxLength": 50 },
+        "title": { "type": "string", "maxLength": 200 },
+        "detailSpecs": { "type": "string", "maxLength": 1000 },
+        "promiseDate": { "type": "string", "maxLength": 30 },
+        "promiseTime": { "type": "string", "maxLength": 20 },
+        "totalAmount": { "type": "number" },
+        "depositPaid": { "type": "number" },
+        "balanceDue": { "type": "number" },
+        "status": { "type": "string", "maxLength": 40 },
+        "priority": { "type": "string", "enum": ["baja", "normal", "alta", "urgente"], "maxLength": 20 },
+        "assignedWorkerId": { "type": "string", "maxLength": 64 },
+        "assignedWorkerName": { "type": "string", "maxLength": 120 },
+        "delegatedBy": { "type": "string", "maxLength": 120 },
+        "paymentRecords": { "type": "array", "maxLength": 20 },
+        "vitrinaReservedItems": { "type": "array", "maxLength": 30 },
+        "vitrinaStockRestored": { "type": "boolean" },
+        "taskTracking": { "type": "object" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 }
+      },
+      "required": ["id", "orderNumber", "folio", "negocioResponsable", "clientName", "title", "promiseDate", "totalAmount", "depositPaid", "balanceDue", "status", "ownerUid", "memberUids"]
+    },
+    "Quote": {
+      "title": "Quote",
+      "description": "Cotización técnica láser o despiece de carpintería.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "folio": { "type": "string", "maxLength": 30 },
+        "negocioResponsable": { "type": "string", "enum": ["sj_creative", "el_artesano"], "maxLength": 32 },
+        "clientName": { "type": "string", "maxLength": 150 },
+        "title": { "type": "string", "maxLength": 200 },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["pendiente", "borrador", "enviada", "aprobada", "descartada", "rechazada"], "maxLength": 20 },
+        "materialKey": { "type": "string", "maxLength": 64 },
+        "linkedOrderId": { "type": "string", "maxLength": 64 },
+        "linkedOrderNumber": { "type": "string", "maxLength": 30 },
+        "approvedAtIso": { "type": "string", "maxLength": 40 },
+        "clientSpecsApproved": { "type": "boolean" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 }
+      },
+      "required": ["id", "folio", "negocioResponsable", "clientName", "title", "total", "status", "ownerUid", "memberUids"]
+    },
+    "FinancialTransaction": {
+      "title": "FinancialTransaction",
+      "description": "Movimientos contables con libros separados por negocio y nómina/compras consolidadas.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "date": { "type": "string", "maxLength": 30 },
+        "type": { "type": "string", "enum": ["ingreso_venta", "gasto_operativo", "compra_proveedor", "pago_nomina", "retiro_gerencia"], "maxLength": 32 },
+        "ledger": { "type": "string", "enum": ["sj_creative", "el_artesano", "nomina_consolidada"], "maxLength": 32 },
+        "category": { "type": "string", "maxLength": 80 },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "maxLength": 40 },
+        "paymentStatus": { "type": "string", "enum": ["pagado", "pendiente_pago"], "maxLength": 20 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "description": { "type": "string", "maxLength": 300 },
+        "orderId": { "type": "string", "maxLength": 64 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 }
+      },
+      "required": ["id", "date", "type", "ledger", "category", "amount", "description", "ownerUid", "memberUids"]
+    },
+    "SupplierPurchase": {
+      "title": "SupplierPurchase",
+      "description": "Compra unificada a proveedores que distribuye inventario y gasto al negocio correspondiente.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "date": { "type": "string", "maxLength": 30 },
+        "supplier": { "type": "string", "maxLength": 150 },
+        "invoiceRef": { "type": "string", "maxLength": 60 },
+        "totalAmount": { "type": "number" },
+        "items": { "type": "array", "maxLength": 30 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 }
+      },
+      "required": ["id", "date", "supplier", "totalAmount", "items", "ownerUid", "memberUids"]
+    },
+    "CatalogProduct": {
+      "title": "CatalogProduct",
+      "description": "Producto base del catálogo estandarizado de SJ Creative y El Taller del Artesano.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 150 },
+        "category": { "type": "string", "maxLength": 80 },
+        "negocioId": { "type": "string", "enum": ["sj_creative", "el_artesano"], "maxLength": 32 },
+        "basePrice": { "type": "number" },
+        "estimatedCost": { "type": "number" },
+        "marginPercent": { "type": "number" },
+        "leadTimeDays": { "type": "number" },
+        "description": { "type": "string", "maxLength": 500 },
+        "materialsIncluded": { "type": "string", "maxLength": 300 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 }
+      },
+      "required": ["id", "name", "category", "negocioId", "basePrice", "estimatedCost", "marginPercent", "leadTimeDays", "ownerUid", "memberUids"]
+    },
+    "WorkshopSettings": {
+      "title": "WorkshopSettings",
+      "description": "Parámetros generales de facturación, tarifas y condiciones del taller.",
+      "type": "object",
+      "properties": {
+        "workshopName": { "type": "string", "maxLength": 150 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "taxNumber": { "type": "string", "maxLength": 60 },
+        "email": { "type": "string", "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 50 },
+        "whatsappNumber": { "type": "string", "maxLength": 50 },
+        "address": { "type": "string", "maxLength": 300 },
+        "currencySymbol": { "type": "string", "maxLength": 10 },
+        "defaultTaxRate": { "type": "number" },
+        "defaultLaserHourlyRate": { "type": "number" },
+        "defaultCarpenterHourlyRate": { "type": "number" },
+        "defaultMarginPercent": { "type": "number" },
+        "defaultWastePercent": { "type": "number" },
+        "paymentBankInfo": { "type": "string", "maxLength": 500 },
+        "termsAndConditions": { "type": "string", "maxLength": 1000 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 }
+      },
+      "required": ["workshopName", "currencySymbol", "ownerUid", "memberUids"]
+    },
+    "UserAccessProfile": {
+      "title": "UserAccessProfile",
+      "description": "Asignación de perfil de seguridad Firestore (sj, artesano, gerencia) por UID autenticado.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 150 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "staffId": { "type": "string", "maxLength": 64 },
+        "profile": { "type": "string", "enum": ["gerencia", "sj", "artesano"], "maxLength": 20 },
+        "allowedBusinesses": { "type": "array", "maxLength": 2 },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "uid", "email", "displayName", "profile", "allowedBusinesses", "active"]
+    },
+    "WorkshopNotification": {
+      "title": "WorkshopNotification",
+      "description": "Notificación en tiempo real enviada por operarios al mostrador al terminar una orden o reportar falta de material.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "type": { "type": "string", "enum": ["orden_lista", "falta_material", "nueva_asignacion", "nuevo_pedido_portal"], "maxLength": 32 },
+        "negocioId": { "type": "string", "enum": ["sj_creative", "el_artesano"], "maxLength": 32 },
+        "orderId": { "type": "string", "maxLength": 64 },
+        "orderNumber": { "type": "string", "maxLength": 30 },
+        "orderTitle": { "type": "string", "maxLength": 200 },
+        "clientName": { "type": "string", "maxLength": 150 },
+        "triggeredByWorkerId": { "type": "string", "maxLength": 64 },
+        "triggeredByWorkerName": { "type": "string", "maxLength": 120 },
+        "message": { "type": "string", "maxLength": 300 },
+        "createdAtIso": { "type": "string", "maxLength": 40 },
+        "read": { "type": "boolean" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 }
+      },
+      "required": ["id", "type", "negocioId", "orderId", "orderNumber", "orderTitle", "clientName", "triggeredByWorkerId", "triggeredByWorkerName", "message", "createdAtIso", "read", "ownerUid", "memberUids"]
+    },
+    "VitrinaProductItem": {
+      "title": "VitrinaProductItem",
+      "description": "Producto del catálogo público y vitrina clasificado en 3 tipos: exhibición, estándar láser/mayorista o personalizado.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "nombre": { "type": "string", "maxLength": 160 },
+        "categoria": { "type": "string", "maxLength": 80 },
+        "productType": { "type": "string", "enum": ["exhibicion", "estandar_laser", "personalizado"], "maxLength": 32 },
+        "categoriaMayorista": { "type": "string", "enum": ["reposteria", "souvenirs", "decoracion", "general"], "maxLength": 32 },
+        "precioBase": { "type": "number" },
+        "stockExhibido": { "type": "number" },
+        "stockMinimo": { "type": "number" },
+        "tiempoEntregaEstimado": { "type": "string", "maxLength": 120 },
+        "dimensiones": { "type": "string", "maxLength": 100 },
+        "descripcion": { "type": "string", "maxLength": 500 },
+        "visibleEnPortal": { "type": "boolean" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "memberUids": { "type": "array", "maxLength": 10 }
+      },
+      "required": ["id", "nombre", "categoria", "precioBase", "stockExhibido", "ownerUid", "memberUids"]
+    },
+    "PublicStorefrontConfig": {
+      "title": "PublicStorefrontConfig",
+      "description": "Tarifas de venta al público para el portal /portal (sin exponer costos internos, nómina ni márgenes).",
+      "type": "object",
+      "properties": {
+        "workshopName": { "type": "string", "maxLength": 150 },
+        "whatsappNumber": { "type": "string", "maxLength": 50 },
+        "currencySymbol": { "type": "string", "maxLength": 10 },
+        "customMinOrderCop": { "type": "number" },
+        "customSetupDesignFeePublic": { "type": "number" },
+        "publicLaserMinuteRateCop": { "type": "number" },
+        "materialPublicM2Rates": { "type": "object" },
+        "updatedAtIso": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["workshopName", "whatsappNumber", "currencySymbol", "customMinOrderCop", "customSetupDesignFeePublic", "publicLaserMinuteRateCop", "materialPublicM2Rates", "updatedAtIso"]
+    }
+  },
+  "firestore": {
+    "/userProfiles/{uid}": {
+      "schema": { "$ref": "#/entities/UserAccessProfile" },
+      "description": "Perfiles de acceso Firestore por UID (SJ, Artesano, Gerencia)."
+    },
+    "/roles/{roleId}": {
+      "schema": { "$ref": "#/entities/DynamicRole" },
+      "description": "Roles dinámicos configurables por Gerencia/Perfil Maestro."
+    },
+    "/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffOperationalProfile" },
+      "description": "Colaboradores operativos entre Almacén SJ Creative y El Taller del Artesano."
+    },
+    "/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Registros de marcación de entrada, almuerzos y salida (marcar tarjeta)."
+    },
+    "/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Base CRM unificada de clientes."
+    },
+    "/materials/{materialId}": {
+      "schema": { "$ref": "#/entities/Material" },
+      "description": "Inventario separado por unidad de negocio (SJ Creative vs El Taller del Artesano)."
+    },
+    "/offcuts/{offcutId}": {
+      "schema": { "$ref": "#/entities/Offcut" },
+      "description": "Retazos disponibles para optimización de corte."
+    },
+    "/laserParams/{paramId}": {
+      "schema": { "$ref": "#/entities/LaserParameter" },
+      "description": "Biblioteca de parámetros LightBurn para la láser Ruijie 1390."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/WorkOrder" },
+      "description": "Pedidos y Órdenes de Trabajo con ruteo estricto, delegación y cronómetro de ejecución."
+    },
+    "/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/Quote" },
+      "description": "Cotizaciones láser y de despiece de carpintería."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/FinancialTransaction" },
+      "description": "Libro financiero dual y nómina consolidada."
+    },
+    "/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/SupplierPurchase" },
+      "description": "Compras unificadas a proveedores."
+    },
+    "/catalog/{productId}": {
+      "schema": { "$ref": "#/entities/CatalogProduct" },
+      "description": "Catálogo de productos base."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/WorkshopSettings" },
+      "description": "Configuración global del taller."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/WorkshopNotification" },
+      "description": "Notificaciones en tiempo real de operarios y portal público hacia Mostrador y Gerencia."
+    },
+    "/vitrina/{itemId}": {
+      "schema": { "$ref": "#/entities/VitrinaProductItem" },
+      "description": "Catálogo de vitrina, estándar láser y mayorista sincronizado en tiempo real con /portal."
+    },
+    "/publicStorefront/{docId}": {
+      "schema": { "$ref": "#/entities/PublicStorefrontConfig" },
+      "description": "Configuración pública de tarifas de venta para el cotizador a medida en /portal."
+    }
+  }
+}

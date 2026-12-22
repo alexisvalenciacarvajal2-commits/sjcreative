@@ -1,0 +1,159 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-brand: #229BB1;
+  --color-brand-dark: #16798C;
+  --color-brand-deep: #0E4D5B;
+  --color-brand-tint: #EAF6F9;
+  --color-wood: #C4935E;
+  --color-wood-dark: #9B6B38;
+  --color-wood-soft: #F6EFE6;
+}
+
+/* Primary Brand Surfaces — Official SJ Creative Cerulean Teal (#229BB1) */
+.brand-petrol-surface {
+  background-color: #0E4D5B;
+  background-image: linear-gradient(135deg, #16768A 0%, #0E4E5C 58%, #0A3A46 100%);
+}
+
+.brand-teal-btn {
+  background-color: #229BB1;
+  background-image: linear-gradient(180deg, #27A5BC 0%, #1C8B9F 100%);
+}
+.brand-teal-btn:hover {
+  background-color: #1A8498;
+  background-image: linear-gradient(180deg, #2196AC 0%, #16798C 100%);
+}
+
+/* Tertiary Architectural Wood Accents — Natural European Oak (complements & elevates Brand Teal) */
+.wood-oak-inlay {
+  background-color: #C4935E;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 248, 238, 0.24) 0px,
+      rgba(255, 248, 238, 0.24) 1px,
+      transparent 1px,
+      transparent 5px,
+      rgba(112, 72, 34, 0.14) 5px,
+      rgba(112, 72, 34, 0.14) 6px,
+      transparent 6px,
+      transparent 13px
+    ),
+    linear-gradient(90deg, #B7844E 0%, #D4A774 44%, #C2915C 78%, #A87642 100%);
+}
+
+.wood-oak-wash {
+  background-color: #F7F1E8;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(181, 130, 75, 0.04) 0px,
+    rgba(181, 130, 75, 0.04) 1px,
+    transparent 1px,
+    transparent 10px
+  );
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom scrollbars — subtle tertiary oak tint */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(196, 147, 94, 0.34);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 155, 177, 0.48);
+}
+
+/* Print Stylesheet for Work Orders & Quotes */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-sheet {
+    box-shadow: none !important;
+    border: 1px solid #ddd !important;
+    padding: 0 !important;
+  }
+  .print-unclipped {
+    overflow: visible !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    min-height: auto !important;
+  }
+  .print-label-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
+  }
+  .print-thermal-page {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    break-after: page;
+    page-break-after: always;
+    width: 100mm !important;
+    max-width: 100mm !important;
+    margin: 0 auto !important;
+  }
+  /* Isolated commercial quote PDF print mode */
+  body.print-quote-only * {
+    visibility: hidden !important;
+  }
+  body.print-quote-only .print-quote-overlay,
+  body.print-quote-only .print-quote-modal,
+  body.print-quote-only .print-quote-document,
+  body.print-quote-only .print-quote-document * {
+    visibility: visible !important;
+  }
+  body.print-quote-only .print-quote-overlay {
+    position: static !important;
+    background: white !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  body.print-quote-only .print-quote-modal {
+    position: absolute !important;
+    inset: 0 !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+  body.print-quote-only .print-quote-document {
+    padding: 12mm !important;
+    overflow: visible !important;
+  }
+}
+
+/* Masked numeric PIN input — prevents Chrome/Android "Save password?" popups */
+.pin-masked {
+  -webkit-text-security: disc;
+  text-security: disc;
+}
+

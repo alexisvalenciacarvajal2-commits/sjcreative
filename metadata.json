@@ -1,0 +1,6 @@
+{
+  "name": "SJ Creative - Taller Láser y CNC",
+  "description": "Sistema integral de gestión operativa y financiera para SJ Creative (Láser Ruijie 1390) y El Taller del Artesano (Carpintería y Despiece).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

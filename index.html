@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#229BB1" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="SJ Creative" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <title>SJ Creative & El Taller del Artesano — Gestión Láser & Carpintería</title>
+    <meta name="description" content="Sistema integral de gestión operativa y financiera para SJ Creative (Láser Ruijie 1390) y El Taller del Artesano (Carpintería y Ebanistería)." />
+    <meta property="og:title" content="SJ Creative & El Taller del Artesano" />
+    <meta property="og:description" content="Control unificado de mostrador, corte láser Ruijie 1390, despiece de carpintería, asistencia y finanzas duales." />
+    <meta property="og:image" content="/pwa-512x512.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- Browser extension polyfill & error shield -->
+    <script>
+      (function() {
+        try {
+          // Provide both getter and setter for fetch so extensions (e.g. requests.js) do not crash
+          var _origFetch = window.fetch;
+          var _customFetch = _origFetch;
+          try {
+            Object.defineProperty(window, 'fetch', {
+              get: function() { return _customFetch; },
+              set: function(v) { _customFetch = v; },
+              configurable: true,
+              enumerable: true
+            });
+          } catch (e) {}
+
+          // Suppress unhandled errors injected by third-party browser extensions
+          window.addEventListener('error', function(e) {
+            if (e.filename && e.filename.indexOf('chrome-extension://') !== -1) {
+              e.preventDefault();
+              if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+              return true;
+            }
+            if (e.message && e.message.indexOf('fetch') !== -1 && e.filename && e.filename.indexOf('chrome-extension') !== -1) {
+              e.preventDefault();
+              if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+              return true;
+            }
+          }, true);
+        } catch (_) {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  </head>
+  <body class="bg-[#F8FAFB] text-slate-800 font-sans antialiased selection:bg-[#229BB1] selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
